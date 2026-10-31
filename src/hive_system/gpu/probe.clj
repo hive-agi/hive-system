@@ -42,10 +42,9 @@
                    (mapv str/trim)
                    (remove str/blank?))]
     (when (= 2 (count parts))
-      (try
+      (r/guard NumberFormatException nil
         {:vram-free-mb  (parse-long (first parts))
-         :vram-total-mb (parse-long (second parts))}
-        (catch NumberFormatException _ nil)))))
+         :vram-total-mb (parse-long (second parts))}))))
 
 (defn parse-nvidia-smi-csv
   "Parse stdout of `nvidia-smi --query-gpu=memory.free,memory.total --format=csv,noheader,nounits`.

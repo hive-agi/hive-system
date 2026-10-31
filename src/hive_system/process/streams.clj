@@ -9,7 +9,8 @@
 
    Leaf namespace: java.io and clojure.java.io only. No hive-weave, so it loads
    under Babashka."
-  (:require [clojure.java.io :as io])
+  (:require [clojure.java.io :as io]
+            [hive-dsl.result :as r])
   (:import [java.io BufferedReader InputStream InputStreamReader OutputStream]))
 
 ;; Copyright (C) 2026 Pedro Gomes Branquinho (BuddhiLW) <pedrogbranquinho@gmail.com>
@@ -27,10 +28,9 @@
    This blocks for as long as ANY holder keeps the write end open. Call it
    directly only where there is no deadline; otherwise use `drain`."
   [^InputStream is]
-  (try
+  (r/guard Exception ""
     (with-open [rdr (BufferedReader. (InputStreamReader. is))]
-      (slurp rdr))
-    (catch Exception _ "")))
+      (slurp rdr))))
 
 (defn drain
   "Read `is` on a daemon thread. Returns a promise of the string.
@@ -70,7 +70,7 @@
 
    `:reason` names which bound stopped it — :eof, :max-lines or :max-bytes."
   [^InputStream is ^long limit ^long max-bytes]
-  (try
+  (r/guard Exception {:lines [] :truncated? false :reason :eof}
     (let [rdr (BufferedReader. (InputStreamReader. is))]
       (loop [acc (transient []) n 0 bytes 0]
         (if-let [line (.readLine rdr)]
@@ -80,9 +80,7 @@
               (>= n limit)   {:lines (persistent! acc) :truncated? true :reason :max-lines}
               (> bytes' max-bytes) {:lines (persistent! acc) :truncated? true :reason :max-bytes}
               :else          (recur (conj! acc line) (inc n) bytes')))
-          {:lines (persistent! acc) :truncated? false :reason :eof})))
-    (catch Exception _
-      {:lines [] :truncated? false :reason :eof})))
+          {:lines (persistent! acc) :truncated? false :reason :eof})))))
 
 (defn drain-lines-capped
   "`read-lines-capped` on a daemon thread. Returns a promise of its map.
@@ -110,7 +108,7 @@
                                  :done
                                  (catch Throwable t t)
                                  (finally
-                                   (try (.close to-in) (catch Exception _ nil)))))
+                                   (r/guard Exception nil (.close to-in)))))
                    "hive-system-pump")
       (.setDaemon true)
       (.start))

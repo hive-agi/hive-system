@@ -36,14 +36,13 @@
 
   (verify-detached [_ public-b64 payload signature-b64]
     (boolean
-     (try
+     (r/guard Exception false
        (let [res (proto/crypto-verify crypto {:crypto/algorithm    :ed25519
                                               :crypto/key-encoding :der
                                               :crypto/pubkey       (decode64 public-b64)
                                               :crypto/data         payload
                                               :crypto/signature    (decode64 signature-b64)})]
-         (and (r/ok? res) (:crypto/valid? (:ok res))))
-       (catch Exception _ false))))
+         (and (r/ok? res) (:crypto/valid? (:ok res)))))))
 
   (signer-algorithm [_] :ed25519))
 

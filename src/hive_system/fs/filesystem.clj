@@ -49,8 +49,7 @@
         channel  (.getChannel raf)
         deadline (+ (System/currentTimeMillis) (max 0 (long timeout-ms)))]
     (loop []
-      (let [lock (try (.tryLock ^FileChannel channel)
-                      (catch OverlappingFileLockException _ nil))]
+      (let [lock (r/guard OverlappingFileLockException nil (.tryLock ^FileChannel channel))]
         (cond
           lock                                    {:lock lock :raf raf}
           (< (System/currentTimeMillis) deadline) (do (Thread/sleep 25) (recur))
@@ -133,10 +132,9 @@
                              :let  [child (str (.context event))]
                              :when (match? child)]
                        ;; a throwing handler must not kill the watch thread
-                       (try
+                       (r/rescue nil
                          (handler {:kind (keyword (.name (.kind event)))
-                                   :path (str (fs/path dir child))})
-                         (catch Throwable _ nil)))
+                                   :path (str (fs/path dir child))})))
                      (.reset k))))
                "hive-system-fs-watch")
           (.setDaemon true)

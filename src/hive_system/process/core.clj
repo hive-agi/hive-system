@@ -82,7 +82,7 @@
                          :stderr    (if (= ::open err) "" err)}
                   detached? (assoc :detached true))))
             (do
-              (try (tree/destroy-tree! process true) (catch Exception _ nil))
+              (r/guard Exception nil (tree/destroy-tree! process true))
               (r/err :process/timeout {:pid pid :timeout-ms timeout-ms})))))))
 
   (process-signal! [_ handle signal]

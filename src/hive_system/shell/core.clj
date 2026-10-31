@@ -68,15 +68,13 @@
   (when (some? in)
     (let [^bytes b (if (string? in) (.getBytes ^String in "UTF-8") in)]
       (future
-        (try (with-open [w (.getOutputStream proc)] (.write w b))
-             (catch java.io.IOException _ nil))))))
+        (r/guard java.io.IOException nil (with-open [w (.getOutputStream proc)] (.write w b)))))))
 
 (defonce ^:private metrics-record
   ^{:doc "Deref: `hive-ttracking.metrics/record!` or nil when that namespace is
           absent. Required once; later derefs re-check with a plain `resolve`,
           so a port mounted after first use is still picked up."}
-  (let [d (delay (try (requiring-resolve 'hive-ttracking.metrics/record!)
-                      (catch Throwable _ nil)))]
+  (let [d (delay (r/rescue nil (requiring-resolve 'hive-ttracking.metrics/record!)))]
     (reify clojure.lang.IDeref
       (deref [_] (or @d (resolve 'hive-ttracking.metrics/record!))))))
 
@@ -102,8 +100,7 @@
   (let [start (System/nanoTime)
         rec   (fn [outcome]
                 (when-let [f @metrics-record]
-                  (try (f [:proc/shell (program-label cmd)] (- (System/nanoTime) start) outcome)
-                       (catch Throwable _ nil))))]
+                  (r/rescue nil (f [:proc/shell (program-label cmd)] (- (System/nanoTime) start) outcome))))]
     (let [v (try (thunk)
                  (catch Throwable t (rec :error) (throw t)))]
       (rec (if (r/err? v) :error :ok))
@@ -149,7 +146,7 @@
             (do
               ;; a deadline kill forces, and takes the descendants with it;
               ;; best-effort, since the timeout is the answer either way
-              (try (tree/destroy-tree! proc true) (catch Exception _ nil))
+              (r/guard Exception nil (tree/destroy-tree! proc true))
               (r/err :shell/timeout
                      {:cmd         cmd
                       :timeout-ms  timeout-ms
@@ -187,7 +184,7 @@
               ^Process proc (:proc (:ok ran))
               capped        (deref stdout-p (long timeout-ms) ::timeout)]
           (if (= ::timeout capped)
-            (do (try (tree/destroy-tree! proc true) (catch Exception _ nil))
+            (do (r/guard Exception nil (tree/destroy-tree! proc true))
                 (r/err :shell/timeout {:cmd cmd
                                        :timeout-ms  timeout-ms
                                        :duration-ms (elapsed)}))
@@ -196,7 +193,7 @@
                   ;; stop reading it: leaving it running would spend exactly
                   ;; the resources the budget was declared to bound.
                   _         (when truncated?
-                              (try (tree/destroy-tree! proc true) (catch Exception _ nil)))
+                              (r/guard Exception nil (tree/destroy-tree! proc true)))
                   remaining (max 0 (long (- timeout-ms (elapsed))))
                   finished? (.waitFor proc
                                       (if truncated?
@@ -216,7 +213,7 @@
                                :duration-ms (elapsed)
                                :cmd         cmd}
                         (= ::open err) (assoc :detached true)))
-                (do (try (tree/destroy-tree! proc true) (catch Exception _ nil))
+                (do (r/guard Exception nil (tree/destroy-tree! proc true))
                     (r/err :shell/timeout {:cmd cmd
                                            :timeout-ms  timeout-ms
                                            :duration-ms (elapsed)}))))))))))

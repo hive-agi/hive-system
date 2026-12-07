@@ -1,0 +1,25 @@
+{:since "2026-12-07"
+ :thresholds {:arity 4, :body-loc 48, :cyclomatic 9, :nesting-depth 6, :rebinding 0}
+ :functions
+ {"src/hive_system/crypto/caesium.clj::argon2id-hash" {:cyclomatic 11}
+  "src/hive_system/crypto/caesium.clj::hkdf-derive" {:cyclomatic 10}
+  "src/hive_system/crypto/tink.clj::hkdf-derive" {:cyclomatic 10}
+  "src/hive_system/deps/core.cljc::handle-missing" {:body-loc 53}
+  "src/hive_system/events/system.clj::register-handlers!" {:body-loc 72}
+  "src/hive_system/fs/core.clj::find-files" {:body-loc 72, :cyclomatic 14}
+  "src/hive_system/gpu/ollama.clj::handle-embed" {:arity 5}
+  "src/hive_system/gpu/ollama.clj::handle-generate" {:arity 5}
+  "src/hive_system/gpu/ollama.clj::post-json!" {:arity 5}
+  "src/hive_system/network/path.cljc::socket-path" {:arity 5}
+  "src/hive_system/network/unix.clj::close-server!" {:nesting-depth 7}
+  "src/hive_system/network/unix.clj::read-line!" {:body-loc 58, :cyclomatic 20, :nesting-depth 8}
+  "src/hive_system/network/unix.clj::serve-connection" {:arity 5, :nesting-depth 7}
+  "src/hive_system/network/unix.clj::serve-lines!" {:body-loc 54}
+  "src/hive_system/redaction/ssh_argv.clj::redact-ssh-argv" {:body-loc 49, :nesting-depth 7}
+  "src/hive_system/remote/k8s.clj::copy!" {:arity 5}
+  "src/hive_system/remote/ports.clj::with-host" {:nesting-depth 7}
+  "src/hive_system/remote/runpod.clj::await-ssh!" {:arity 6}
+  "src/hive_system/remote/runpod.clj::http-caller" {:nesting-depth 7, :rebinding 1}
+  "src/hive_system/remote/ssh.clj::copy!" {:arity 5}
+  "src/hive_system/shell/reading.clj::flag-events" {:cyclomatic 14}
+  "src/hive_system/shell/search.clj::argv" {:body-loc 54}}}

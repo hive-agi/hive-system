@@ -1,0 +1,42 @@
+name: pr
+
+# Pull-request check. The steps are defined once, in the composite action
+# hive-agi/hive-build .github/actions/pr-ci on github.com; this file only
+# calls it. Bump the pinned commit, never copy the steps here.
+
+on:
+  pull_request:
+    branches: [staging, main]
+  workflow_dispatch:
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install rg, fd, sd
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ripgrep fd-find
+          sudo ln -sf "$(command -v fdfind)" /usr/local/bin/fd
+          SD_VER=v1.1.0
+          mkdir -p /tmp/sd-dl
+          curl -fsSL "https://github.com/chmln/sd/releases/download/${SD_VER}/sd-${SD_VER}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xz -C /tmp/sd-dl
+          sudo install -m 0755 "$(find /tmp/sd-dl -name sd -type f | head -n1)" /usr/local/bin/sd
+          rg --version && fd --version && sd --version
+      - uses: hive-agi/hive-build/.github/actions/pr-ci@663e223e3823dbedd03c5d709b826fcec4b6378e
+        with:
+          java-version: '21'
+          maven-username: ${{ secrets.MAVEN_USERNAME }}
+          maven-token: ${{ secrets.MAVEN_TOKEN }}

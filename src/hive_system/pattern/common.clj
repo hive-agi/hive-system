@@ -141,7 +141,7 @@
     (= :find mode)                        (r/ok (:replaces-find entry))
     :else                                 (r/ok (or (:replaces entry) (:replaces-find entry)))))
 
-(m/=> select-source [:=> [:cat :keyword :any [:map]] :any])
+(m/=> select-source [:=> [:cat :keyword :any [:maybe :map]] :any])
 
 (def MatchesOpts
   "The OPTS of the `[id s opts]` arity, as a CLOSED map. `:mode` is `:find` or

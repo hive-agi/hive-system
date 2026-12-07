@@ -172,6 +172,16 @@
     (is (= {:ok true} (common/matches? :hive.pattern/digits "2026" nil)))
     (is (= {:ok true} (common/matches? :hive.pattern/digits "2026" {})))))
 
+(deftest select-source-contract-admits-the-nil-opts-matches-passes
+  (testing "matches? hands nil opts to select-source, so its m/=> input schema must admit nil"
+    (let [schema (get-in (malli.core/function-schemas)
+                         ['hive-system.pattern.common 'select-source :schema])
+          input  (second (malli.core/form schema))]
+      (is (some? schema))
+      (is (malli.core/validate input [:hive.pattern/digits {} nil]))
+      (is (malli.core/validate input [:hive.pattern/digits {} {:mode :find}]))
+      (is (= {:ok true} (common/matches? :hive.pattern/digits "2026" nil))))))
+
 (deftest ws-run-golden-the-vertical-tab-and-friends-are-a-whitespace-run
   (let [entry    (get common/catalog :hive.pattern/ws-run)
         replaces (:replaces entry)

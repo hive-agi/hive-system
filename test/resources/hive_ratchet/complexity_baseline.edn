@@ -22,4 +22,6 @@
   "src/hive_system/remote/runpod.clj::http-caller" {:nesting-depth 7, :rebinding 1}
   "src/hive_system/remote/ssh.clj::copy!" {:arity 5}
   "src/hive_system/shell/reading.clj::flag-events" {:cyclomatic 14}
-  "src/hive_system/shell/search.clj::argv" {:body-loc 54}}}
+  "src/hive_system/shell/search.clj::argv" {:body-loc 54}}
+ :namespaces {:max-lines 400, :over {"src/hive_system/network/unix.clj" 657}}
+ :with-redefs {:count 3, :roots ["src" "test"], :where {"test/hive_system/network/unix_test.clj" 1, "test/hive_system/shell/tools_test.clj" 2}}}

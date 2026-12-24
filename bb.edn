@@ -1,6 +1,6 @@
 {:paths ["src" "test" "path/test"]
  :deps {io.github.hive-agi/hive-system-path {:mvn/version "0.1.0"}
-        metosin/malli {:mvn/version "0.20.3"}
+        metosin/malli {:mvn/version "0.20.4"}
         org.clojure/test.check {:mvn/version "1.1.3"}
         io.github.hive-agi/hive-dsl {:mvn/version "0.8.4"}
         io.github.hive-agi/hive-test {:mvn/version "0.6.3"}

@@ -1,5 +1,5 @@
 {:paths ["src" "resources"]
- :deps {org.clojure/clojure {:mvn/version "1.12.6"}
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
         org.clojure/core.async {:mvn/version "1.9.865"}
 
         ;; The light core: hive-system.path, .env, .xdg and .text, from their
@@ -22,10 +22,10 @@
         io.github.hive-agi/hive-weave {:mvn/version "0.4.10"}
 
         ;; Filesystem utilities (which, glob, exists?, list-dir, etc.)
-        babashka/fs {:mvn/version "0.5.34"}
+        babashka/fs {:mvn/version "0.5.35"}
 
         ;; Datahike — Clojure-native Datalog database (temporal storage)
-        org.replikativ/datahike {:mvn/version "0.8.1948"}
+        org.replikativ/datahike {:mvn/version "0.8.2051"}
 
         ;; Logging
         com.taoensso/timbre {:mvn/version "6.8.0"}
@@ -40,7 +40,7 @@
         caesium/caesium {:mvn/version "0.15.0"}
 
         ;; Value objects + contracts (malli is the single source: m/=> + tests)
-        metosin/malli {:mvn/version "0.20.3"}
+        metosin/malli {:mvn/version "0.20.4"}
 
         ;; Regex-as-data: the construct language for hive-system.pattern.construct
         lambdaisland/regal {:mvn/version "0.1.175"}}

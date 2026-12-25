@@ -56,9 +56,20 @@
    [:mount-path AbsPath]
    [:size {:optional true} Quantity]])
 
+(def Toleration
+  "A node taint the worker accepts: any value of :key with :effect."
+  [:map
+   [:key Text]
+   [:effect [:enum "NoSchedule" "PreferNoSchedule" "NoExecute"]]])
+
 (def WorkerSpec
   "provision! spec: what to run, and the three limits no worker starts without
-   (:ttl-ms, :cpu, :memory)."
+   (:ttl-ms, :cpu, :memory).
+
+   Where it runs: :nodes names the hosts that may take it, :tolerations the
+   taints it accepts, and :spread? prefers a node without another worker of the
+   same :labels. :disk limits what it writes to the node; a namespace whose
+   quota counts ephemeral storage refuses a worker without it."
   [:map
    [:namespace Text]
    [:name JobName]
@@ -74,6 +85,10 @@
    [:scratch {:optional true} [:sequential Scratch]]
    [:labels {:optional true} [:map-of :string :string]]
    [:node-selector {:optional true} [:map-of :string :string]]
+   [:nodes {:optional true} [:sequential Text]]
+   [:tolerations {:optional true} [:sequential Toleration]]
+   [:spread? {:optional true} :boolean]
+   [:disk {:optional true} Quantity]
    [:priority-class {:optional true} Text]
    [:pull-secrets {:optional true} [:sequential Text]]
    [:user {:optional true} [:int {:min 1}]]
@@ -113,11 +128,12 @@
            scratch)}))
 
 (defn- container
-  [{:keys [image command env workdir cpu memory requests]} volume-mounts]
+  [{:keys [image command env workdir cpu memory disk requests]} volume-mounts]
   (cond-> {:name            "worker"
            :image           image
            :command         (or command idle-command)
-           :resources       {:limits   {:cpu cpu :memory memory}
+           :resources       {:limits   (cond-> {:cpu cpu :memory memory}
+                                         disk (assoc :ephemeral-storage disk))
                              :requests (merge {:cpu cpu :memory memory} requests)}
            :securityContext {:allowPrivilegeEscalation false
                              :capabilities             {:drop ["ALL"]}}
@@ -125,9 +141,31 @@
     (seq env) (assoc :env (mapv (fn [[k v]] {:name k :value v}) (sort-by key env)))
     workdir   (assoc :workingDir workdir)))
 
+(def ^:private hostname-label "kubernetes.io/hostname")
+
+(defn- affinity
+  "The pod's affinity for the spec's :nodes (required) and :spread? (preferred),
+   or nil when it names neither."
+  [{:keys [nodes spread? labels]}]
+  (not-empty
+   (cond-> {}
+     (seq nodes)
+     (assoc :nodeAffinity
+            {:requiredDuringSchedulingIgnoredDuringExecution
+             {:nodeSelectorTerms
+              [{:matchExpressions [{:key hostname-label :operator "In" :values (vec nodes)}]}]}})
+
+     (and spread? (seq labels))
+     (assoc :podAntiAffinity
+            {:preferredDuringSchedulingIgnoredDuringExecution
+             [{:weight 100
+               :podAffinityTerm {:topologyKey   hostname-label
+                                 :labelSelector {:matchLabels labels}}}]}))))
+
 (defn- pod-spec
-  [{:keys [node-selector priority-class pull-secrets user group] :as spec}]
-  (let [{:keys [volumes volumeMounts]} (volume-parts spec)]
+  [{:keys [node-selector tolerations priority-class pull-secrets user group] :as spec}]
+  (let [{:keys [volumes volumeMounts]} (volume-parts spec)
+        affinity                       (affinity spec)]
     (cond-> {:restartPolicy                 "Never"
              :automountServiceAccountToken  false
              :enableServiceLinks            false
@@ -141,6 +179,8 @@
              :containers                    [(container spec volumeMounts)]
              :volumes                       volumes}
       (seq node-selector) (assoc :nodeSelector node-selector)
+      affinity            (assoc :affinity affinity)
+      (seq tolerations)   (assoc :tolerations (mapv #(assoc % :operator "Exists") tolerations))
       priority-class      (assoc :priorityClassName priority-class)
       (seq pull-secrets)  (assoc :imagePullSecrets (mapv (fn [n] {:name n}) pull-secrets)))))
 

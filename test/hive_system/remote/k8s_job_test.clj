@@ -137,6 +137,27 @@
             {:name "scratch-1" :mountPath "/build"}]
            (get-in pod [:containers 0 :volumeMounts])))))
 
+(deftest placement-and-disk-are-said-only-when-asked
+  (let [pod-of (fn [s] (get-in (job/job-manifest s) [:spec :template :spec]))
+        labels {"app" "runs"}
+        pod    (pod-of (assoc spec :nodes ["n1" "n2"] :spread? true :labels labels :disk "10Gi"
+                              :requests {:ephemeral-storage "1Gi"}
+                              :tolerations [{:key "node-role.kubernetes.io/control-plane" :effect "NoSchedule"}]))]
+    (is (= [{:matchExpressions [{:key "kubernetes.io/hostname" :operator "In" :values ["n1" "n2"]}]}]
+           (get-in pod [:affinity :nodeAffinity :requiredDuringSchedulingIgnoredDuringExecution :nodeSelectorTerms])))
+    (is (= [labels]
+           (map #(get-in % [:podAffinityTerm :labelSelector :matchLabels])
+                (get-in pod [:affinity :podAntiAffinity :preferredDuringSchedulingIgnoredDuringExecution]))))
+    (is (= [{:key "node-role.kubernetes.io/control-plane" :operator "Exists" :effect "NoSchedule"}]
+           (:tolerations pod)))
+    (is (= {:limits   {:cpu "2" :memory "3Gi" :ephemeral-storage "10Gi"}
+            :requests {:cpu "2" :memory "3Gi" :ephemeral-storage "1Gi"}}
+           (get-in pod [:containers 0 :resources])))
+    (testing "a spec that asks for none of it gets none"
+      (is (= [nil nil] ((juxt :affinity :tolerations) (pod-of spec))))
+      (is (nil? (:affinity (pod-of (assoc spec :spread? true)))) "nothing to spread by without labels")
+      (is (= {:cpu "2" :memory "3Gi"} (get-in (pod-of spec) [:containers 0 :resources :limits]))))))
+
 (deftest the-kind-registers-and-needs-its-ports
   (is (r/ok? (ports/host-provider {:kind :k8s-job :shell ::s :process ::p})))
   (is (= :remote/invalid-config (:error (ports/host-provider {:kind :k8s-job})))))

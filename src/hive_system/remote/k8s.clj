@@ -5,7 +5,8 @@
 
    The provider ATTACHES to a pod that already runs, by name or by label
    selector (first Running pod); it never creates or deletes workloads, so
-   terminate! is a no-op that says so. argv building is pure (PodTarget ->
+   terminate! is a no-op that says so (`hive-system.remote.k8s-job` is the
+   provider that creates and owns a worker). argv building is pure (PodTarget ->
    argv) and kept apart from the record that runs it."
   (:require [clojure.string :as str]
             [hive-dsl.result :as r]
@@ -42,8 +43,9 @@
 
 (def ^:private Argv [:vector :string])
 
-(defn- kubectl
-  "kubectl plus the global flags `t` asks for."
+(defn kubectl
+  "kubectl plus the global flags `t` asks for: :kubeconfig, :context and the
+   :namespace. The start of every argv here and in `remote.k8s-job`."
   [{:keys [context kubeconfig namespace]}]
   (cond-> ["kubectl"]
     kubeconfig (into ["--kubeconfig" kubeconfig])

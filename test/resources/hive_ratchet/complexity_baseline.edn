@@ -18,8 +18,6 @@
   "src/hive_system/redaction/ssh_argv.clj::redact-ssh-argv" {:body-loc 49, :nesting-depth 7}
   "src/hive_system/remote/k8s.clj::copy!" {:arity 5}
   "src/hive_system/remote/ports.clj::with-host" {:nesting-depth 7}
-  "src/hive_system/remote/runpod.clj::await-ssh!" {:arity 6}
-  "src/hive_system/remote/runpod.clj::http-caller" {:nesting-depth 7, :rebinding 1}
   "src/hive_system/remote/ssh.clj::copy!" {:arity 5}
   "src/hive_system/shell/reading.clj::flag-events" {:cyclomatic 14}
   "src/hive_system/shell/search.clj::argv" {:body-loc 54}}
